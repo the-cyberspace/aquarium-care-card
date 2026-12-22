@@ -11,6 +11,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Tasks can use an entity that holds the **next** due date (`next_due: true`, also in the visual editor), for example
   a helper that an automation moves on. **Done** then sets it to today plus the interval.
+- Tasks can run their own entity on **Done** (`done_entity`: input boolean, button, script or automation) instead of
+  writing the date, so an existing automation keeps doing the bookkeeping.
 
 ## 0.1.0 (2026-12-22)
 

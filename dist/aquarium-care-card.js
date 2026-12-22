@@ -96,6 +96,7 @@
       e_task_interval: "Every (days)",
       e_task_icon: "Icon",
       e_task_next: "The entity holds the next due date (Done moves it on by the interval)",
+      e_task_done: "Done runs this instead (input boolean, button, script or automation)",
       e_section_display: "Display",
       e_show_graph: "Show chart",
       e_graph_entity: "Chart sensor (empty = TDS, else temperature)",
@@ -186,6 +187,7 @@
       e_task_interval: "Elke (dagen)",
       e_task_icon: "Pictogram",
       e_task_next: "De entiteit bevat de volgende keer (Gedaan schuift hem het interval op)",
+      e_task_done: "Gedaan zet in plaats daarvan dit aan (input boolean, knop, script of automatisering)",
       e_section_display: "Weergave",
       e_show_graph: "Grafiek tonen",
       e_graph_entity: "Grafieksensor (leeg = TDS, anders temperatuur)",
@@ -276,6 +278,7 @@
       e_task_interval: "Alle (Tage)",
       e_task_icon: "Symbol",
       e_task_next: "Die Entität enthält den nächsten Termin (Erledigt verschiebt ihn um das Intervall)",
+      e_task_done: "Erledigt löst stattdessen dies aus (Input Boolean, Taste, Skript oder Automatisierung)",
       e_section_display: "Anzeige",
       e_show_graph: "Diagramm anzeigen",
       e_graph_entity: "Diagrammsensor (leer = TDS, sonst Temperatur)",
@@ -366,6 +369,7 @@
       e_task_interval: "Tous les (jours)",
       e_task_icon: "Icône",
       e_task_next: "L'entité contient la prochaine échéance (Fait la repousse de l'intervalle)",
+      e_task_done: "Fait déclenche plutôt ceci (booléen, bouton, script ou automatisation)",
       e_section_display: "Affichage",
       e_show_graph: "Afficher le graphique",
       e_graph_entity: "Capteur du graphique (vide = TDS, sinon température)",
@@ -467,6 +471,15 @@
     const left = date.day - todayNo(tz, now);
     if (!(interval > 0)) return { ago: null, left, frac: left <= 0 ? 1 : 0, level: left < 0 ? "error" : left <= 1 ? "warning" : "" };
     return { ago: Math.max(0, interval - left), left, frac: Math.max(0, Math.min(1, 1 - left / interval)), level: left < 0 ? "error" : left <= 1 ? "warning" : "" };
+  };
+
+  // The action of a separate "done" entity (a task with done_entity): your own automation records it, or null.
+  const triggerAction = (id) => {
+    const d = domainOf(String(id || ""));
+    if (d === "input_boolean" || d === "script") return [d, "turn_on", { entity_id: id }];
+    if (d === "input_button" || d === "button") return [d, "press", { entity_id: id }];
+    if (d === "automation") return ["automation", "trigger", { entity_id: id }];
+    return null;
   };
 
   // The Home Assistant action that records "done now" on an entity, or null when the entity is read-only.
@@ -581,6 +594,7 @@
                       interval: { label: t("e_task_interval"), selector: { number: { min: 1, max: 730, step: 1, mode: "box" } } },
                       icon: { label: t("e_task_icon"), selector: { icon: {} } },
                       next_due: { label: t("e_task_next"), selector: { boolean: {} } },
+                      done_entity: { label: t("e_task_done"), selector: { entity: { filter: { domain: ["input_boolean", "input_button", "button", "script", "automation"] } } } },
                     },
                   },
                 },
@@ -672,7 +686,7 @@
     _entities() {
       const c = this._config;
       return [c.last_water_change, c.water_change_mode, c.temperature, c.tds, c.graph_entity,
-        ...(c.parameters || []).map((p) => p && p.entity), ...(c.tasks || []).map((x) => x && x.entity)].filter((x) => typeof x === "string" && x);
+        ...(c.parameters || []).map((p) => p && p.entity), ...(c.tasks || []).flatMap((x) => (x ? [x.entity, x.done_entity] : []))].filter((x) => typeof x === "string" && x);
     }
     _graphEntity() {
       const c = this._config || {};
@@ -862,7 +876,8 @@
             const subParts = agoText ? [agoText] : [];
             if (interval > 0) subParts.push(t("every", { n: this._num(interval, 0) }));
             const right = due && due.left != null ? `<span class="due ${due.level}">${esc(due.left < 0 ? (due.left === -1 ? t("overdue_one") : t("overdue", { n: -due.left })) : due.left === 0 ? t("due_today") : due.left === 1 ? t("due_in_one") : t("due_in", { n: due.left }))}</span>` : "";
-            const act = c.show_buttons !== false && !(next && !(interval > 0)) && doneAction(st, tz, now, next ? interval : 0) ? `<button class="tc-btn" data-done="task:${i}" aria-label="${esc(t("done") + ": " + (task.name || ""))}">${esc(this._pending === "task:" + i ? t("confirm") : this._note === "task:" + i ? t("saved") : t("done"))}</button>` : "";
+            const canDone = task.done_entity ? !!(h.states[task.done_entity] && triggerAction(task.done_entity)) : !(next && !(interval > 0)) && !!doneAction(st, tz, now, next ? interval : 0);
+            const act = c.show_buttons !== false && canDone ? `<button class="tc-btn" data-done="task:${i}" aria-label="${esc(t("done") + ": " + (task.name || ""))}">${esc(this._pending === "task:" + i ? t("confirm") : this._note === "task:" + i ? t("saved") : t("done"))}</button>` : "";
             return `<div class="task"><ha-icon class="task-icon" icon="${esc(task.icon || "mdi:wrench-outline")}"></ha-icon><button class="task-main" data-more="${esc(task.entity)}"><span class="task-name">${esc(task.name || this._name(task.entity))}</span><span class="task-sub">${esc(subParts.join(" · "))}</span></button>${right}${act}`
               + (due && due.left != null ? `<div class="bar thin ${due.level}"><i style="width:${(due.frac * 100).toFixed(1)}%"></i></div>` : "") + `</div>`;
           });
@@ -973,8 +988,8 @@
       const task = key === "wc" ? null : (c.tasks || [])[Number(key.split(":")[1])] || {};
       const id = task ? task.entity : c.last_water_change;
       const add = task && task.next_due === true ? Number(task.interval) || 0 : 0;
-      if (task && task.next_due === true && !(add > 0)) return;
-      const action = doneAction(this._hass.states[id], tz, Date.now(), add);
+      if (task && !task.done_entity && task.next_due === true && !(add > 0)) return;
+      const action = task && task.done_entity ? triggerAction(task.done_entity) : doneAction(this._hass.states[id], tz, Date.now(), add);
       if (!action) return;
       this._call(action[0], action[1], action[2]).then((ok) => {
         if (!ok) return;
@@ -1115,6 +1130,6 @@
     });
   }
   // for the tests: pure helpers, not used by Home Assistant
-  if (typeof globalThis !== "undefined" && globalThis.__ACC_TEST__) globalThis.__ACC_TEST__.helpers = { readDate, dueOf, dueNext, doneAction, todayNo, I18N };
+  if (typeof globalThis !== "undefined" && globalThis.__ACC_TEST__) globalThis.__ACC_TEST__.helpers = { readDate, dueOf, dueNext, doneAction, triggerAction, todayNo, I18N };
   console.info(`%c AQUARIUM-CARE-CARD %c ${ACC_VERSION} `, "color:#fff;background:#2F6F7F;font-weight:600", "color:#2F6F7F;background:#fff");
 })();

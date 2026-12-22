@@ -263,3 +263,24 @@ test("a task whose entity holds the NEXT due date", async () => {
   const none = render({ tasks: [{ name: "Plant food", entity: "input_datetime.tank_plant_food", next_due: true }], show_graph: false }, states).html;
   assert.equal((none.match(/data-done="task:/g) || []).length, 0);
 });
+
+test("a task with done_entity runs that entity instead of writing the date", async () => {
+  const { helpers } = load();
+  assert.deepEqual(plain(helpers.triggerAction("input_boolean.g")), ["input_boolean", "turn_on", { entity_id: "input_boolean.g" }]);
+  assert.deepEqual(plain(helpers.triggerAction("script.s")), ["script", "turn_on", { entity_id: "script.s" }]);
+  assert.deepEqual(plain(helpers.triggerAction("button.b")), ["button", "press", { entity_id: "button.b" }]);
+  assert.deepEqual(plain(helpers.triggerAction("automation.a")), ["automation", "trigger", { entity_id: "automation.a" }]);
+  assert.equal(helpers.triggerAction("sensor.x"), null);
+  const cfg = { tasks: [{ name: "Plant food", entity: "input_datetime.tank_plant_food", interval: 7, next_due: true, done_entity: "input_boolean.tank_plant_food_given" }], show_graph: false };
+  const states = [["input_datetime.tank_plant_food", "2026-12-25 10:00:00", { has_date: true, has_time: true }], ["input_boolean.tank_plant_food_given", "off", {}]];
+  const { html, card, h } = render(cfg, states);
+  assert.match(html, /Next in 3 days/);
+  card._done("task:0");
+  card._done("task:0");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(plain(h.calls[0].slice(0, 3)), ["input_boolean", "turn_on", { entity_id: "input_boolean.tank_plant_food_given" }]);
+  clearTimeout(card._pendingTimer);
+  // a missing done entity: no button
+  const gone = render(cfg, states.slice(0, 1)).html;
+  assert.equal((gone.match(/data-done="task:/g) || []).length, 0);
+});
