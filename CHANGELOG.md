@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
+
+## Unreleased
+
+## 0.1.0 (2026-12-22)
+
+### Added
+
+- First version: days since the last water change and when the next one is due, water change mode with a start and
+  end button, temperature, TDS and other water values with your own limits, a chart with the water change marked,
+  recurring maintenance tasks with a "Done" button, visual editor, English, Dutch, German and French.
+  Water values can be a sensor, a `number` or an `input_number`.

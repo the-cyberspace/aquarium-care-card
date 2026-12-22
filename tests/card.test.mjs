@@ -1,0 +1,238 @@
+// Behaviour tests for the card, without a browser: the card is loaded in a VM with a minimal fake DOM
+// and renders into a fake shadow root. Run with: node --test tests/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const src = readFileSync(new URL("../src/aquarium-care-card.js", import.meta.url), "utf8");
+
+function load(lang = "en") {
+  const defined = {};
+  class FakeElement {
+    attachShadow() {
+      this.shadowRoot = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+      return this.shadowRoot;
+    }
+    dispatchEvent() { return true; }
+  }
+  const ctx = {
+    HTMLElement: FakeElement,
+    customElements: { get: (n) => defined[n], define: (n, c) => { defined[n] = c; } },
+    document: { documentElement: { lang } },
+    navigator: { language: lang },
+    console: { info() {} },
+    Intl, Date, Math, Number, String, Array, Object, JSON, Error, RegExp, CustomEvent: class {},
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    __ACC_TEST__: {},
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return { Card: defined["aquarium-care-card"], ctx, helpers: ctx.__ACC_TEST__.helpers };
+}
+
+const TZ = "Europe/Amsterdam";
+// fixed "now": Tuesday 22 December 2026, 15:00 in Amsterdam
+const NOW = Date.parse("2026-12-22T14:00:00Z");
+
+function hass(states, language = "en") {
+  const map = {};
+  for (const [id, state, attributes] of states) {
+    map[id] = { entity_id: id, state, attributes: attributes || {}, last_changed: new Date(NOW - 35 * 60000).toISOString(), last_updated: new Date(NOW - 35 * 60000).toISOString() };
+  }
+  const calls = [];
+  return {
+    states: map, entities: {}, language,
+    locale: { language, number_format: "language", time_format: "24", time_zone: "server" },
+    config: { time_zone: TZ },
+    calls,
+    callService: async (d, s, data) => { calls.push([d, s, data]); },
+    callWS: async () => ({}),
+  };
+}
+
+function render(config, states, language = "en") {
+  const { Card } = load(language);
+  const card = new Card();
+  const h = hass(states, language);
+  const realNow = Date.now;
+  Date.now = () => NOW;
+  try {
+    card.setConfig(config);
+    card.hass = h;
+  } finally {
+    Date.now = realNow;
+  }
+  return { card, html: card.shadowRoot.innerHTML, h };
+}
+
+test("dates from all supported entity types", () => {
+  const { helpers } = load();
+  const today = helpers.todayNo(TZ, NOW);
+  assert.equal(today - helpers.readDate("2026-12-20", TZ).day, 2);
+  assert.equal(today - helpers.readDate("2026-12-20 23:30:00", TZ).day, 2);
+  // a UTC timestamp late in the evening is already the next day in Amsterdam
+  assert.equal(today - helpers.readDate("2026-12-20T23:30:00+00:00", TZ).day, 1);
+  assert.equal(helpers.readDate("unknown", TZ), null);
+  assert.equal(helpers.readDate("unavailable", TZ), null);
+});
+
+test("due status: in time, due tomorrow, due today and overdue", () => {
+  const { helpers } = load();
+  const d = (s) => helpers.readDate(s, TZ);
+  assert.deepEqual([helpers.dueOf(d("2026-12-20"), 7, TZ, NOW).left, helpers.dueOf(d("2026-12-20"), 7, TZ, NOW).level], [5, ""]);
+  assert.equal(helpers.dueOf(d("2026-12-16"), 7, TZ, NOW).level, "warning");
+  assert.equal(helpers.dueOf(d("2026-12-15"), 7, TZ, NOW).left, 0);
+  const late = helpers.dueOf(d("2026-12-10"), 7, TZ, NOW);
+  assert.equal(late.left, -5);
+  assert.equal(late.level, "error");
+  assert.equal(late.frac, 1);
+});
+
+// values made inside the VM have other prototypes: compare them as plain JSON
+const plain = (x) => JSON.parse(JSON.stringify(x));
+
+test("done actions per domain, read-only entities have none", () => {
+  const { helpers } = load();
+  const st = (entity_id, attributes) => ({ entity_id, state: "2026-12-20", attributes: attributes || {} });
+  assert.deepEqual(plain(helpers.doneAction(st("input_datetime.a", { has_date: true, has_time: false }), TZ, NOW)), ["input_datetime", "set_datetime", { entity_id: "input_datetime.a", date: "2026-12-22" }]);
+  assert.deepEqual(plain(helpers.doneAction(st("input_datetime.a", { has_date: true, has_time: true }), TZ, NOW)), ["input_datetime", "set_datetime", { entity_id: "input_datetime.a", datetime: "2026-12-22 15:00:00" }]);
+  assert.deepEqual(plain(helpers.doneAction(st("date.a"), TZ, NOW)), ["date", "set_value", { entity_id: "date.a", date: "2026-12-22" }]);
+  assert.equal(helpers.doneAction(st("datetime.a"), TZ, NOW)[1], "set_value");
+  assert.deepEqual(plain(helpers.doneAction(st("input_button.a"), TZ, NOW)), ["input_button", "press", { entity_id: "input_button.a" }]);
+  assert.equal(helpers.doneAction(st("sensor.a"), TZ, NOW), null);
+  assert.equal(helpers.doneAction(st("input_datetime.t", { has_date: false, has_time: true }), TZ, NOW), null);
+});
+
+const FULL = {
+  last_water_change: "input_datetime.tank_last_water_change",
+  water_change_interval: 7,
+  water_change_mode: "input_boolean.tank_water_change_mode",
+  temperature: "sensor.tank_temperature", temperature_min: 23, temperature_max: 27,
+  tds: "sensor.tank_tds", tds_max: 300,
+  parameters: [{ entity: "sensor.tank_ph", name: "pH", min: 6.5, max: 7.5 }],
+  tasks: [{ name: "Clean filter", entity: "date.tank_filter_cleaned", interval: 30, icon: "mdi:air-filter" },
+    { name: "Fertiliser", entity: "sensor.tank_fertiliser_last", interval: 7 }],
+  show_graph: false,
+};
+const STATES = [
+  ["input_datetime.tank_last_water_change", "2026-12-18", { has_date: true, has_time: false, friendly_name: "Last water change" }],
+  ["input_boolean.tank_water_change_mode", "off", {}],
+  ["sensor.tank_temperature", "25.1", { unit_of_measurement: "°C", device_class: "temperature" }],
+  ["sensor.tank_tds", "342", { unit_of_measurement: "ppm" }],
+  ["sensor.tank_ph", "6.9", {}],
+  ["date.tank_filter_cleaned", "2026-11-10", {}],
+  ["sensor.tank_fertiliser_last", "2026-12-21T08:00:00+00:00", { device_class: "timestamp" }],
+];
+
+test("full card in English", () => {
+  const { html } = render(FULL, STATES);
+  assert.match(html, /Last water change/);
+  assert.match(html, /4 <span class="big-unit">days ago<\/span>/);
+  assert.match(html, /Next in 3 days/);
+  assert.match(html, /Water change in 3 days/);
+  assert.match(html, /Too high/); // TDS 342 > 300
+  assert.match(html, /1 value\(s\) need attention/);
+  assert.match(html, /Overdue by 12 days/); // filter: 42 days ago, every 30
+  assert.match(html, /Start water change/);
+  assert.match(html, /Water change done/);
+  // a timestamp sensor is read-only: no Done button for that task
+  assert.equal((html.match(/data-done="task:/g) || []).length, 1);
+  assert.doesNotMatch(html, /Water change mode on/);
+});
+
+test("Dutch texts and the water change mode banner", () => {
+  const states = STATES.map((s) => (s[0] === "input_boolean.tank_water_change_mode" ? [s[0], "on", {}] : s));
+  const { html } = render(FULL, states, "nl");
+  assert.match(html, /Waterwisselmodus aan/);
+  assert.match(html, /sinds 14:25 \(35 min\)/);
+  assert.match(html, /Waterwissel beëindigen/);
+  assert.match(html, /Laatste waterwissel/);
+  assert.match(html, /Te hoog/);
+  assert.match(html, /12 dagen te laat/);
+});
+
+test("German puts the number in the middle of the words", () => {
+  const { html } = render(FULL, STATES, "de");
+  assert.match(html, /<span class="big-unit">vor<\/span> 4 <span class="big-unit">Tagen<\/span>/);
+});
+
+test("not configured, missing entity, empty title", () => {
+  assert.match(render({}, []).html, /Choose the entity of the last water change/);
+  assert.match(render({ temperature: "sensor.nope" }, []).html, /Entity not found: sensor\.nope/);
+  assert.doesNotMatch(render({ name: "", temperature: "sensor.tank_temperature" }, STATES).html, /class="tc-head"/);
+});
+
+test("the Done button needs a second tap and then calls the right action", async () => {
+  const { card, h } = render(FULL, STATES);
+  card._done("wc");
+  assert.equal(h.calls.length, 0);
+  assert.match(card.shadowRoot.innerHTML, /Tap again to confirm/);
+  card._done("wc");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(plain(h.calls[0].slice(0, 2)), ["input_datetime", "set_datetime"]);
+  assert.match(h.calls[0][2].date, /^\d{4}-\d{2}-\d{2}$/);
+  clearTimeout(card._pendingTimer);
+});
+
+test("invalid configurations give a translated error", () => {
+  const { Card } = load("nl");
+  const card = new Card();
+  assert.throws(() => card.setConfig({ tasks: "x" }), /tasks moet een lijst zijn/);
+  assert.throws(() => card.setConfig({ temperature: "sensor" }), /entiteit-ID/);
+  assert.throws(() => card.setConfig({ tds_max: "veel" }), /tds_max moet een getal zijn/);
+});
+
+test("stub config finds aquarium entities", () => {
+  const { Card } = load();
+  const h = hass(STATES.concat([["sensor.living_room_temperature", "20", { device_class: "temperature" }]]));
+  const stub = Card.getStubConfig(h);
+  assert.equal(stub.last_water_change, "input_datetime.tank_last_water_change");
+  assert.equal(stub.water_change_mode, "input_boolean.tank_water_change_mode");
+  assert.equal(stub.temperature, "sensor.tank_temperature");
+  assert.equal(stub.tds, "sensor.tank_tds");
+  assert.deepEqual({ ...Card.getStubConfig({ states: {} }) }, {});
+});
+
+test("editor schema: every field has a label in every language", () => {
+  for (const lang of ["en", "nl", "de", "fr"]) {
+    const { Card } = load(lang);
+    const form = Card.getConfigForm();
+    const names = [];
+    const walk = (s) => { for (const x of s) { if (x.schema) walk(x.schema); else names.push(x.name); } };
+    walk(form.schema);
+    for (const n of names) assert.ok(form.computeLabel({ name: n }), `${lang}: no label for ${n}`);
+  }
+});
+
+test("history: unavailable, unknown and empty states are gaps, not zero", async () => {
+  const { Card } = load();
+  const card = new Card();
+  const h = hass(STATES);
+  const t0 = NOW / 1000 - 7200;
+  h.callWS = async () => ({ "sensor.tank_tds": [
+    { s: "300", lu: t0 }, { s: "unavailable", lu: t0 + 600 }, { s: "", lu: t0 + 1200 }, { s: "unknown", lu: t0 + 1800 }, { s: "280", lu: t0 + 2400 },
+  ] });
+  card.setConfig({ ...FULL, show_graph: true });
+  card.hass = h;
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(plain(card._history.map((p) => p[1])), [300, 280]);
+  // a new state that is not a number is not added either
+  card.hass = { ...h, states: { ...h.states, "sensor.tank_tds": { ...h.states["sensor.tank_tds"], state: "unavailable", last_updated: new Date().toISOString() } } };
+  assert.deepEqual(plain(card._history.map((p) => p[1])), [300, 280]);
+});
+
+test("stub config also finds input_number water values", () => {
+  const { Card } = load();
+  const h = hass([
+    ["input_number.aquarium_temperature", "25", { unit_of_measurement: "°C" }],
+    ["input_number.aquarium_tds", "180", { unit_of_measurement: "ppm" }],
+    ["input_number.living_room_target", "21", { unit_of_measurement: "°C" }],
+  ]);
+  const stub = Card.getStubConfig(h);
+  assert.equal(stub.temperature, "input_number.aquarium_temperature");
+  assert.equal(stub.tds, "input_number.aquarium_tds");
+});

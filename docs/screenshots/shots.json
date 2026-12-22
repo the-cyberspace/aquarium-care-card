@@ -1,0 +1,121 @@
+{
+  "resources": [
+    {
+      "url": "/local/aquarium-care-card.js",
+      "type": "module"
+    }
+  ],
+  "shots": [
+    {
+      "name": "overview",
+      "alt": "Two Aquarium care cards with made-up demo data. Left: a tank with the last water change 4 days ago, the next one in 3 days, temperature, TDS and pH with their limits, a TDS chart of the last week with the water change marked, and three maintenance tasks, one overdue. Right: a shrimp tank in water change mode, the water change one day overdue, temperature and TDS, and a temperature chart.",
+      "wait": 6,
+      "columns": 2,
+      "cards": [
+        {
+          "type": "custom:aquarium-care-card",
+          "name": "Demo tank",
+          "last_water_change": "input_datetime.demo_tank_last_water_change",
+          "water_change_interval": 7,
+          "water_change_mode": "input_boolean.demo_tank_water_change_mode",
+          "temperature": "input_number.demo_tank_temperature",
+          "temperature_min": 24,
+          "temperature_max": 26.5,
+          "tds": "input_number.demo_tank_tds",
+          "tds_max": 250,
+          "parameters": [
+            {
+              "entity": "input_number.demo_tank_ph",
+              "name": "pH",
+              "min": 6.5,
+              "max": 7.5
+            }
+          ],
+          "tasks": [
+            {
+              "name": "Clean filter",
+              "entity": "input_datetime.demo_tank_filter_cleaned",
+              "interval": 30,
+              "icon": "mdi:air-filter"
+            },
+            {
+              "name": "Replace carbon",
+              "entity": "input_datetime.demo_tank_carbon_replaced",
+              "interval": 42,
+              "icon": "mdi:filter-variant"
+            },
+            {
+              "name": "Fertiliser",
+              "entity": "input_button.demo_tank_fertiliser",
+              "interval": 7,
+              "icon": "mdi:sprout"
+            }
+          ]
+        },
+        {
+          "type": "custom:aquarium-care-card",
+          "name": "Demo shrimp tank",
+          "icon": "mdi:fishbowl",
+          "last_water_change": "input_datetime.demo_shrimp_last_water_change",
+          "water_change_interval": 7,
+          "water_change_mode": "input_boolean.demo_shrimp_water_change_mode",
+          "temperature": "input_number.demo_shrimp_temperature",
+          "temperature_min": 22,
+          "temperature_max": 25,
+          "tds": "input_number.demo_shrimp_tds",
+          "tds_min": 150,
+          "tds_max": 200,
+          "graph_entity": "input_number.demo_shrimp_temperature",
+          "hours_to_show": 72
+        }
+      ]
+    },
+    {
+      "name": "card-editor",
+      "kind": "editor",
+      "alt": "The visual card editor in Home Assistant: the water change section with the last water change entity, the interval and the water change mode, the other sections folded, with a live preview of the card",
+      "wait": 6,
+      "height": 1100,
+      "card": {
+        "type": "custom:aquarium-care-card",
+        "name": "Demo tank",
+        "last_water_change": "input_datetime.demo_tank_last_water_change",
+        "water_change_interval": 7,
+        "water_change_mode": "input_boolean.demo_tank_water_change_mode",
+        "temperature": "input_number.demo_tank_temperature",
+        "temperature_min": 24,
+        "temperature_max": 26.5,
+        "tds": "input_number.demo_tank_tds",
+        "tds_max": 250,
+        "parameters": [
+          {
+            "entity": "input_number.demo_tank_ph",
+            "name": "pH",
+            "min": 6.5,
+            "max": 7.5
+          }
+        ],
+        "tasks": [
+          {
+            "name": "Clean filter",
+            "entity": "input_datetime.demo_tank_filter_cleaned",
+            "interval": 30,
+            "icon": "mdi:air-filter"
+          },
+          {
+            "name": "Replace carbon",
+            "entity": "input_datetime.demo_tank_carbon_replaced",
+            "interval": 42,
+            "icon": "mdi:filter-variant"
+          },
+          {
+            "name": "Fertiliser",
+            "entity": "input_button.demo_tank_fertiliser",
+            "interval": 7,
+            "icon": "mdi:sprout"
+          }
+        ]
+      }
+    }
+  ]
+}

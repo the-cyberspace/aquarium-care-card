@@ -1,0 +1,33 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check src/aquarium-care-card.js
+      - name: Tests (behaviour and style contract)
+        run: node --test tests/*.test.mjs
+      - name: Translations complete (en, nl, de, fr)
+        run: python3 scripts/check_i18n.py
+      - name: Release checks and dist up to date
+        run: python3 scripts/build.py --check
+
+  marketplace:
+    # the Marketplace validation action (hacs/action) can only validate public repositories; this job runs once the repository is public
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: plugin

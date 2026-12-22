@@ -1,0 +1,65 @@
+# Demo helpers for the README images (throwaway test instance only)
+default_config:
+frontend:
+input_datetime:
+  demo_tank_last_water_change:
+    name: Demo tank last water change
+    has_date: true
+    has_time: false
+  demo_tank_filter_cleaned:
+    name: Demo tank filter cleaned
+    has_date: true
+    has_time: false
+  demo_tank_carbon_replaced:
+    name: Demo tank carbon replaced
+    has_date: true
+    has_time: false
+  demo_shrimp_last_water_change:
+    name: Demo shrimp tank last water change
+    has_date: true
+    has_time: false
+input_boolean:
+  demo_tank_water_change_mode:
+    name: Demo tank water change mode
+    icon: mdi:water-sync
+  demo_shrimp_water_change_mode:
+    name: Demo shrimp tank water change mode
+    icon: mdi:water-sync
+input_button:
+  demo_tank_fertiliser:
+    name: Demo tank fertiliser added
+input_number:
+  demo_tank_temperature:
+    name: Demo tank temperature
+    min: 10
+    max: 40
+    step: 0.1
+    mode: box
+    unit_of_measurement: "°C"
+  demo_tank_tds:
+    name: Demo tank TDS
+    min: 0
+    max: 2000
+    step: 1
+    mode: box
+    unit_of_measurement: ppm
+  demo_tank_ph:
+    name: Demo tank pH
+    min: 4
+    max: 10
+    step: 0.1
+    mode: box
+  demo_shrimp_temperature:
+    name: Demo shrimp tank temperature
+    min: 10
+    max: 40
+    step: 0.1
+    mode: box
+    unit_of_measurement: "°C"
+  demo_shrimp_tds:
+    name: Demo shrimp tank TDS
+    min: 0
+    max: 2000
+    step: 1
+    mode: box
+    unit_of_measurement: ppm
