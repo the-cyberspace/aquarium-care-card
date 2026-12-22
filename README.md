@@ -58,7 +58,7 @@ anything else) with your own limits, a chart with the water change marked, and r
    so browsers load the new file:
 
 ```yaml
-url: /local/aquarium-care-card.js?v=0.1.0
+url: /local/aquarium-care-card.js?v=0.2.0
 type: module
 ```
 
@@ -118,6 +118,10 @@ tasks:
     entity: input_button.tank_fertiliser
     interval: 7
     icon: mdi:sprout
+  - name: Root tabs
+    entity: input_datetime.tank_root_tabs_next   # holds the NEXT time
+    interval: 30
+    next_due: true
 ```
 
 The limits above are only an example. Use the values that fit your own fish, shrimp and plants.
@@ -132,7 +136,7 @@ The limits above are only an example. Use the values that fit your own fish, shr
 | `temperature`, `tds` | – | Sensor, `number` or `input_number` with the water temperature and the TDS. |
 | `temperature_min`, `temperature_max`, `tds_min`, `tds_max` | – | Limits; values outside them are marked. |
 | `parameters` | – | Other water values: a list of `entity`, optional `name`, `min`, `max` and `icon`. |
-| `tasks` | – | Maintenance tasks: a list of `name`, `entity` (same kinds as `last_water_change`), `interval` (days) and `icon`. |
+| `tasks` | – | Maintenance tasks: a list of `name`, `entity` (same kinds as `last_water_change`), `interval` (days), `icon` and `next_due`. Set `next_due: true` when the entity holds the next due date instead of the last time; **Done** then moves it to today plus the interval. |
 | `show_graph` | `true` | Show the chart. |
 | `graph_entity` | `tds`, else `temperature` | The value in the chart. |
 | `hours_to_show` | `168` | Hours in the chart. |

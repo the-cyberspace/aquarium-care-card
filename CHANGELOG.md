@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.2.0 (2026-12-22)
+
+### Added
+
+- Tasks can use an entity that holds the **next** due date (`next_due: true`, also in the visual editor), for example
+  a helper that an automation moves on. **Done** then sets it to today plus the interval.
+
 ## 0.1.0 (2026-12-22)
 
 ### Added

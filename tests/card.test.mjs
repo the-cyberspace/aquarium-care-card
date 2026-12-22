@@ -236,3 +236,30 @@ test("stub config also finds input_number water values", () => {
   assert.equal(stub.temperature, "input_number.aquarium_temperature");
   assert.equal(stub.tds, "input_number.aquarium_tds");
 });
+
+test("a task whose entity holds the NEXT due date", async () => {
+  const { helpers } = load();
+  const d = (s) => helpers.readDate(s, TZ);
+  // NOW is 22 December: next time on the 25th = in 3 days, 4 of 7 days gone
+  const due = helpers.dueNext(d("2026-12-25"), 7, TZ, NOW);
+  assert.deepEqual([due.left, due.ago, due.level], [3, 4, ""]);
+  assert.equal(helpers.dueNext(d("2026-12-20"), 7, TZ, NOW).level, "error");
+  assert.equal(helpers.dueNext(d("2026-12-23"), 7, TZ, NOW).level, "warning");
+  // Done writes today + interval, a button cannot hold a date
+  const st = (entity_id, attributes) => ({ entity_id, state: "2026-12-25", attributes: attributes || {} });
+  assert.deepEqual(plain(helpers.doneAction(st("input_datetime.p", { has_date: true, has_time: false }), TZ, NOW, 7)), ["input_datetime", "set_datetime", { entity_id: "input_datetime.p", date: "2026-12-29" }]);
+  assert.equal(helpers.doneAction(st("input_button.p"), TZ, NOW, 7), null);
+  const cfg = { tasks: [{ name: "Plant food", entity: "input_datetime.tank_plant_food", interval: 7, next_due: true }], show_graph: false };
+  const states = [["input_datetime.tank_plant_food", "2026-12-25", { has_date: true, has_time: false }]];
+  const { html, card, h } = render(cfg, states);
+  assert.match(html, /Next in 3 days/);
+  assert.equal((html.match(/data-done="task:/g) || []).length, 1);
+  card._done("task:0");
+  card._done("task:0");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(h.calls[0][2].date > "2026-12-22", true);
+  clearTimeout(card._pendingTimer);
+  // without an interval there is no Done button
+  const none = render({ tasks: [{ name: "Plant food", entity: "input_datetime.tank_plant_food", next_due: true }], show_graph: false }, states).html;
+  assert.equal((none.match(/data-done="task:/g) || []).length, 0);
+});
