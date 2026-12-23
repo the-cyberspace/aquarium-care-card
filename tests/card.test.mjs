@@ -284,3 +284,15 @@ test("a task with done_entity runs that entity instead of writing the date", asy
   const gone = render(cfg, states.slice(0, 1)).html;
   assert.equal((gone.match(/data-done="task:/g) || []).length, 0);
 });
+
+test("limits can come from an entity (one source for card and automations)", () => {
+  const cfg = { ...FULL, tds_max: "input_number.tank_tds_max", temperature_min: "input_number.tank_temp_min", temperature_max: 27 };
+  const st = [...STATES, ["input_number.tank_tds_max", "400.0", {}], ["input_number.tank_temp_min", "26", {}]];
+  const { html } = render(cfg, st);
+  assert.doesNotMatch(html, /Too high/); // TDS 342 < 400 from the helper
+  assert.match(html, /Too low/); // 25.1 < 26 from the helper
+  const { html: h2 } = render({ ...FULL, tds_max: "input_number.tank_tds_max" }, [...STATES, ["input_number.tank_tds_max", "300", {}]]);
+  assert.match(h2, /Too high/);
+  const { html: h3 } = render({ ...FULL, tds_max: "input_number.missing" }, STATES);
+  assert.doesNotMatch(h3, /Too high/); // unknown entity = no limit
+});

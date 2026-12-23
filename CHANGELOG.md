@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.3.0 (2026-12-23)
+
+### Added
+
+- Limits (`temperature_min`, `temperature_max`, `tds_min`, `tds_max` and `min`/`max` of a parameter) can also be the entity id
+  of an `input_number`, `number` or sensor that holds the limit, so the card and your automations use the same value.
+  Set this in YAML; the visual editor still offers plain numbers.
+
 ## 0.2.0 (2026-12-22)
 
 ### Added

@@ -12,7 +12,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const ACC_VERSION = "0.2.0";
+  const ACC_VERSION = "0.3.0";
   const TAG = "aquarium-care-card";
   const DATE_DOMAINS = ["input_datetime", "date", "datetime", "sensor", "input_button", "button"];
   const MODE_DOMAINS = ["input_boolean", "switch"];
@@ -422,6 +422,14 @@
     return f === "12" ? true : f === "24" ? false : undefined;
   };
   const isNum = (v) => v !== null && v !== undefined && typeof v !== "boolean" && String(v).trim() !== "" && Number.isFinite(Number(v));
+  // a limit is a number or the entity id of a number/input_number/sensor that holds it (one source for card and automations)
+  const isLimitEntity = (v) => typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v.trim());
+  const limitOf = (hass, v) => {
+    if (isNum(v)) return Number(v);
+    if (!isLimitEntity(v) || !hass || !hass.states) return null;
+    const st = hass.states[v.trim()];
+    return st && isNum(st.state) ? Number(st.state) : null;
+  };
   const domainOf = (id) => String(id || "").split(".")[0];
   const BAD = ["unknown", "unavailable", "", "none"];
 
@@ -636,7 +644,8 @@
         if (config[k] !== undefined && config[k] !== null && !Array.isArray(config[k])) throw err("err_list", { key: k });
       }
       for (const k of ["water_change_interval", "temperature_min", "temperature_max", "tds_min", "tds_max", "hours_to_show"]) {
-        if (config[k] !== undefined && config[k] !== null && config[k] !== "" && !isNum(config[k])) throw err("err_number", { key: k });
+        const limit = k !== "water_change_interval" && k !== "hours_to_show";
+        if (config[k] !== undefined && config[k] !== null && config[k] !== "" && !isNum(config[k]) && !(limit && isLimitEntity(config[k]))) throw err("err_number", { key: k });
       }
       this._config = { water_change_interval: 7, hours_to_show: 168, show_graph: true, show_buttons: true, ...config };
       this._history = null;
@@ -652,7 +661,7 @@
       this._hass = hass;
       if (!this._config) return;
       const changed = !old || old.locale !== hass.locale || old.themes !== hass.themes ||
-        this._entities().some((id) => old.states[id] !== hass.states[id]);
+        [...this._entities(), ...this._limitEntities()].some((id) => old.states[id] !== hass.states[id]);
       if (changed) this._update();
     }
     get hass() { return this._hass; }
@@ -687,6 +696,11 @@
       const c = this._config;
       return [c.last_water_change, c.water_change_mode, c.temperature, c.tds, c.graph_entity,
         ...(c.parameters || []).map((p) => p && p.entity), ...(c.tasks || []).flatMap((x) => (x ? [x.entity, x.done_entity] : []))].filter((x) => typeof x === "string" && x);
+    }
+    _limitEntities() {
+      const c = this._config;
+      return [c.temperature_min, c.temperature_max, c.tds_min, c.tds_max, ...(c.parameters || []).flatMap((p) => (p ? [p.min, p.max] : []))]
+        .filter(isLimitEntity).map((x) => x.trim());
     }
     _graphEntity() {
       const c = this._config || {};
@@ -825,9 +839,10 @@
 
         // water values
         const vals = [];
-        if (c.temperature) vals.push({ entity: c.temperature, name: t("temperature"), min: c.temperature_min, max: c.temperature_max, icon: "mdi:thermometer-water" });
-        if (c.tds) vals.push({ entity: c.tds, name: t("tds"), min: c.tds_min, max: c.tds_max, icon: "mdi:water-opacity", tds: true });
-        for (const p of c.parameters || []) if (p && p.entity) vals.push({ entity: p.entity, name: p.name, min: p.min, max: p.max, icon: p.icon });
+        const lim = (v) => limitOf(h, v);
+        if (c.temperature) vals.push({ entity: c.temperature, name: t("temperature"), min: lim(c.temperature_min), max: lim(c.temperature_max), icon: "mdi:thermometer-water" });
+        if (c.tds) vals.push({ entity: c.tds, name: t("tds"), min: lim(c.tds_min), max: lim(c.tds_max), icon: "mdi:water-opacity", tds: true });
+        for (const p of c.parameters || []) if (p && p.entity) vals.push({ entity: p.entity, name: p.name, min: lim(p.min), max: lim(p.max), icon: p.icon });
         let attention = 0;
         const tiles = vals.filter((v) => h.states[v.entity]).map((v) => {
           const st = h.states[v.entity], x = Number(st.state), ok = isNum(st.state);
