@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.3.1 (2026-12-25)
+
+### Changed
+
+- Weekdays are written in full ("Next: Monday 28 Dec"); on a narrow chart the axis shows the date instead of a short weekday.
+- When the water change is overdue the card no longer shows a "Next" date in the past, but "Overdue since Friday 18 December".
+
 ## 0.3.0 (2026-12-23)
 
 ### Added

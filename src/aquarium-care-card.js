@@ -12,7 +12,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const ACC_VERSION = "0.3.0";
+  const ACC_VERSION = "0.3.1";
   const TAG = "aquarium-care-card";
   const DATE_DOMAINS = ["input_datetime", "date", "datetime", "sensor", "input_button", "button"];
   const MODE_DOMAINS = ["input_boolean", "switch"];
@@ -38,6 +38,7 @@
       overdue: "Overdue by {n} days",
       overdue_one: "Overdue by 1 day",
       next_on: "Next: {date}",
+      overdue_since: "Overdue since {date}",
       every: "every {n} days",
       sub_due_in: "Water change in {n} days",
       sub_due_in_one: "Water change tomorrow",
@@ -129,6 +130,7 @@
       overdue: "{n} dagen te laat",
       overdue_one: "1 dag te laat",
       next_on: "Volgende: {date}",
+      overdue_since: "Te laat sinds {date}",
       every: "elke {n} dagen",
       sub_due_in: "Waterwissel over {n} dagen",
       sub_due_in_one: "Waterwissel morgen",
@@ -220,6 +222,7 @@
       overdue: "{n} Tage überfällig",
       overdue_one: "1 Tag überfällig",
       next_on: "Nächster: {date}",
+      overdue_since: "Überfällig seit {date}",
       every: "alle {n} Tage",
       sub_due_in: "Wasserwechsel in {n} Tagen",
       sub_due_in_one: "Wasserwechsel morgen",
@@ -311,6 +314,7 @@
       overdue: "En retard de {n} jours",
       overdue_one: "En retard de 1 jour",
       next_on: "Prochain : {date}",
+      overdue_since: "En retard depuis le {date}",
       every: "tous les {n} jours",
       sub_due_in: "Changement d'eau dans {n} jours",
       sub_due_in_one: "Changement d'eau demain",
@@ -827,7 +831,7 @@
             if (wcDue.left != null) {
               const next = date.ms + interval * DAY;
               const dueText = wcDue.left < 0 ? (wcDue.left === -1 ? t("overdue_one") : t("overdue", { n: -wcDue.left })) : wcDue.left === 0 ? t("due_today") : wcDue.left === 1 ? t("due_in_one") : t("due_in", { n: wcDue.left });
-              meta = `<span class="due ${wcDue.level}">${esc(dueText)}</span><span>${esc(t("next_on", { date: this._date(next, { weekday: "short", day: "numeric", month: "short" }) }))}</span><span>${esc(t("every", { n: this._num(interval, 0) }))}</span>`;
+              meta = `<span class="due ${wcDue.level}">${esc(dueText)}</span><span>${esc(wcDue.left < 0 ? t("overdue_since", { date: this._date(next, { weekday: "long", day: "numeric", month: "long" }) }) : t("next_on", { date: this._date(next, { weekday: "long", day: "numeric", month: "short" }) }))}</span><span>${esc(t("every", { n: this._num(interval, 0) }))}</span>`;
               bar = `<div class="bar ${wcDue.level}" role="progressbar" aria-valuemin="0" aria-valuemax="${interval}" aria-valuenow="${Math.min(wcDue.ago, interval)}"><i style="width:${(wcDue.frac * 100).toFixed(1)}%"></i></div>`;
             }
           }
@@ -945,11 +949,14 @@
       const p0 = partsIn(from, tz);
       let tick = Date.parse(`${p0.y}-${pad(p0.m)}-${pad(p0.d)}T00:00:00`);
       let ticks = "";
+      // weekdays are written in full; when the chart is too narrow for full names, the date is shown instead (no abbreviated weekdays)
+      const perDay = days ? (W - L - R) / Math.max(1, (now - from) / DAY) : 0;
+      const tickFmt = days ? (perDay >= 64 ? { weekday: "long" } : { day: "numeric", month: "short" }) : { hour: "2-digit", minute: "2-digit" };
       for (let n = 0; tick < now && n < 60; tick += step, n++) {
         if (tick < from) continue;
         const x = X(tick);
         if (x < L + 12 || x > W - R - 12) continue;
-        ticks += `<text x="${x.toFixed(1)}" y="${H - 4}" text-anchor="middle">${esc(this._date(tick, days ? { weekday: "short" } : { hour: "2-digit", minute: "2-digit" }))}</text>`;
+        ticks += `<text x="${x.toFixed(1)}" y="${H - 4}" text-anchor="middle">${esc(this._date(tick, tickFmt))}</text>`;
       }
       let limits = "";
       for (const l of lim) if (l >= lo && l <= hi) limits += `<line class="limit" x1="${L}" x2="${W - R}" y1="${Y(l).toFixed(1)}" y2="${Y(l).toFixed(1)}"/>`;
@@ -1041,7 +1048,7 @@
       cur.setAttribute("x1", px); cur.setAttribute("x2", px); cur.style.display = "";
       dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.style.display = "";
       const ge = this._graphEntity();
-      tip.textContent = `${this._date(best[0], { weekday: "short", hour: "2-digit", minute: "2-digit" })} · ${this._limit(ge, Math.round(best[1] * 100) / 100)}`;
+      tip.textContent = `${this._date(best[0], { weekday: "long", hour: "2-digit", minute: "2-digit" })} · ${this._limit(ge, Math.round(best[1] * 100) / 100)}`;
       tip.style.display = "";
       const left = (px / g.W) * box.width;
       tip.style.left = `${Math.max(0, Math.min(box.width - tip.offsetWidth, left - tip.offsetWidth / 2))}px`;
