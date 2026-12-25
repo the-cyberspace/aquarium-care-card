@@ -136,7 +136,7 @@ The limits above are only an example. Use the values that fit your own fish, shr
 | `water_change_mode` | – | An `input_boolean` or `switch` for the water change mode. |
 | `temperature`, `tds` | – | Sensor, `number` or `input_number` with the water temperature and the TDS. |
 | `temperature_min`, `temperature_max`, `tds_min`, `tds_max` | – | Limits; values outside them are marked. A number, or (in YAML) the entity id of an `input_number`, `number` or sensor that holds the limit. |
-| `parameters` | – | Other water values: a list of `entity`, optional `name`, `min`, `max` and `icon`. |
+| `parameters` | – | Other water values: a list of `entity`, optional `name`, `min`, `max`, `icon` and `empty_text`. Without a value yet a parameter shows "Not tested yet" (or your own `empty_text`); an offline sensor shows "Unavailable". |
 | `tasks` | – | Maintenance tasks: a list of `name`, `entity` (same kinds as `last_water_change`), `interval` (days), `icon`, `next_due` and `done_entity`. Set `next_due: true` when the entity holds the next due date instead of the last time; **Done** then moves it to today plus the interval. With `done_entity` (an input boolean, button, script or automation) **Done** runs that entity instead, so your own automation records the task (for example with a dose in a log). |
 | `show_graph` | `true` | Show the chart. |
 | `graph_entity` | `tds`, else `temperature` | The value in the chart. |

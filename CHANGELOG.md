@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.4.0 (2026-12-25)
+
+### Added
+
+- `empty_text` per parameter: your own text for a water value that has no value yet.
+
+### Changed
+
+- A water value without a value yet (state `unknown` or empty) no longer shows "Unavailable": a parameter shows "Not tested yet",
+  temperature and TDS show "No reading yet". "Unavailable" is now only used when the sensor itself is offline.
+
 ## 0.3.1 (2026-12-25)
 
 ### Changed

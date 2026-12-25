@@ -296,3 +296,19 @@ test("limits can come from an entity (one source for card and automations)", () 
   const { html: h3 } = render({ ...FULL, tds_max: "input_number.missing" }, STATES);
   assert.doesNotMatch(h3, /Too high/); // unknown entity = no limit
 });
+
+test("no value yet shows its own empty text, an offline sensor stays 'Unavailable'", () => {
+  const set = (id, state) => STATES.map((s) => (s[0] === id ? [id, state, s[2]] : s));
+  const { html } = render(FULL, set("sensor.tank_ph", "unknown"));
+  assert.match(html, /Not tested yet/);
+  assert.doesNotMatch(html, /Unavailable/);
+  const { html: h2 } = render(FULL, set("sensor.tank_ph", "unavailable"));
+  assert.match(h2, /Unavailable/);
+  const { html: h3 } = render(FULL, set("sensor.tank_temperature", "unknown"));
+  assert.match(h3, /No reading yet/);
+  const own = { ...FULL, parameters: [{ entity: "sensor.tank_ph", name: "pH", empty_text: "Test on Sunday" }] };
+  const { html: h4 } = render(own, set("sensor.tank_ph", ""));
+  assert.match(h4, /Test on Sunday/);
+  const { html: h5 } = render(FULL, set("sensor.tank_ph", "unknown"), "nl");
+  assert.match(h5, /Nog niet getest/);
+});

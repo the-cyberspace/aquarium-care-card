@@ -12,7 +12,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const ACC_VERSION = "0.3.1";
+  const ACC_VERSION = "0.4.0";
   const TAG = "aquarium-care-card";
   const DATE_DOMAINS = ["input_datetime", "date", "datetime", "sensor", "input_button", "button"];
   const MODE_DOMAINS = ["input_boolean", "switch"];
@@ -65,6 +65,8 @@
       max_only: "max. {max}",
       since_change: "{delta} since water change",
       unavailable: "Unavailable",
+      not_tested: "Not tested yet",
+      no_reading: "No reading yet",
       tasks: "Maintenance",
       task_never: "never done",
       chart_label: "{name} over the last {hours} hours",
@@ -90,6 +92,7 @@
       e_param_name: "Name",
       e_param_min: "Min.",
       e_param_max: "Max.",
+      e_param_empty: "Text without a value",
       e_section_tasks: "Maintenance tasks",
       e_tasks: "Tasks",
       e_task_name: "Name",
@@ -157,6 +160,8 @@
       max_only: "max. {max}",
       since_change: "{delta} sinds waterwissel",
       unavailable: "Niet beschikbaar",
+      not_tested: "Nog niet getest",
+      no_reading: "Nog geen meting",
       tasks: "Onderhoud",
       task_never: "nog nooit gedaan",
       chart_label: "{name} in de afgelopen {hours} uur",
@@ -182,6 +187,7 @@
       e_param_name: "Naam",
       e_param_min: "Min.",
       e_param_max: "Max.",
+      e_param_empty: "Tekst zonder waarde",
       e_section_tasks: "Onderhoudstaken",
       e_tasks: "Taken",
       e_task_name: "Naam",
@@ -249,6 +255,8 @@
       max_only: "max. {max}",
       since_change: "{delta} seit Wasserwechsel",
       unavailable: "Nicht verfügbar",
+      not_tested: "Noch nicht getestet",
+      no_reading: "Noch kein Messwert",
       tasks: "Wartung",
       task_never: "noch nie erledigt",
       chart_label: "{name} in den letzten {hours} Stunden",
@@ -274,6 +282,7 @@
       e_param_name: "Name",
       e_param_min: "Min.",
       e_param_max: "Max.",
+      e_param_empty: "Text ohne Wert",
       e_section_tasks: "Wartungsaufgaben",
       e_tasks: "Aufgaben",
       e_task_name: "Name",
@@ -341,6 +350,8 @@
       max_only: "max. {max}",
       since_change: "{delta} depuis le changement d'eau",
       unavailable: "Indisponible",
+      not_tested: "Pas encore testé",
+      no_reading: "Pas encore de mesure",
       tasks: "Entretien",
       task_never: "jamais fait",
       chart_label: "{name} sur les {hours} dernières heures",
@@ -366,6 +377,7 @@
       e_param_name: "Nom",
       e_param_min: "Min.",
       e_param_max: "Max.",
+      e_param_empty: "Texte sans valeur",
       e_section_tasks: "Tâches d'entretien",
       e_tasks: "Tâches",
       e_task_name: "Nom",
@@ -584,6 +596,7 @@
                       name: { label: t("e_param_name"), selector: { text: {} } },
                       min: { label: t("e_param_min"), selector: { number: { step: "any", mode: "box" } } },
                       max: { label: t("e_param_max"), selector: { number: { step: "any", mode: "box" } } },
+                      empty_text: { label: t("e_param_empty"), selector: { text: {} } },
                     },
                   },
                 },
@@ -763,9 +776,12 @@
       const s = String(v), i = s.indexOf(".");
       return i < 0 ? 0 : Math.min(2, s.length - i - 1);
     }
-    _stateText(st) {
+    _stateText(st, v) {
       if (!st) return "";
-      if (BAD.includes(String(st.state).toLowerCase())) return tr(this._lang, "unavailable");
+      const raw = String(st.state).toLowerCase();
+      // offline device = "Unavailable"; no value yet = an own empty text (manual test vs. probe)
+      if (raw === "unavailable") return tr(this._lang, "unavailable");
+      if (BAD.includes(raw)) return (v && v.empty) || tr(this._lang, v && v.param ? "not_tested" : "no_reading");
       try { if (typeof this._hass.formatEntityState === "function") return this._hass.formatEntityState(st); } catch (e) { /* older frontend */ }
       const u = st.attributes.unit_of_measurement;
       return isNum(st.state) ? this._num(Number(st.state), this._precision(st.entity_id, st.state)) + (u ? (u === "%" ? "" : " ") + u : "") : String(st.state);
@@ -846,7 +862,7 @@
         const lim = (v) => limitOf(h, v);
         if (c.temperature) vals.push({ entity: c.temperature, name: t("temperature"), min: lim(c.temperature_min), max: lim(c.temperature_max), icon: "mdi:thermometer-water" });
         if (c.tds) vals.push({ entity: c.tds, name: t("tds"), min: lim(c.tds_min), max: lim(c.tds_max), icon: "mdi:water-opacity", tds: true });
-        for (const p of c.parameters || []) if (p && p.entity) vals.push({ entity: p.entity, name: p.name, min: lim(p.min), max: lim(p.max), icon: p.icon });
+        for (const p of c.parameters || []) if (p && p.entity) vals.push({ entity: p.entity, name: p.name, min: lim(p.min), max: lim(p.max), icon: p.icon, param: true, empty: p.empty_text });
         let attention = 0;
         const tiles = vals.filter((v) => h.states[v.entity]).map((v) => {
           const st = h.states[v.entity], x = Number(st.state), ok = isNum(st.state);
@@ -869,7 +885,7 @@
             }
           }
           return `<button class="tile" data-more="${esc(v.entity)}"><div class="tile-label">${v.icon ? `<ha-icon icon="${esc(v.icon)}"></ha-icon>` : ""}<span>${esc(this._name(v.entity, v.name))}</span></div>`
-            + `<div class="tile-value">${esc(this._stateText(st))}</div>`
+            + `<div class="tile-value">${esc(this._stateText(st, v))}</div>`
             + (range || statusText ? `<div class="tile-range">${statusText ? `<span class="st ${status}"><i></i>${esc(statusText)}</span>` : ""}${range ? `<span>${esc(range)}</span>` : ""}</div>` : "")
             + `${extra}</button>`;
         });
