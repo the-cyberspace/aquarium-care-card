@@ -71,6 +71,8 @@ type: module
 - Record a water change or a maintenance task with **Done**: the card sets the date of your helper to today, or
   presses your button entity. A second tap confirms, so a stray tap does not reset a date.
 - Watch the TDS rise between two water changes, and how much it went up since the last one.
+- See on which day the TDS will reach your limit at the current pace, and whether that is before the next water
+  change.
 - Keep track of cleaning the filter, adding fertiliser, replacing carbon or any other recurring job.
 
 ## What you get
@@ -80,7 +82,11 @@ type: module
 - **Water change mode:** a banner while the mode is on (with the start time and the duration) and a button to start or
   end it.
 - **Water values:** a tile per value with its state, your limits and **OK**, **Too low** or **Too high**. The TDS tile
-  also shows the change since the last water change. The header line counts the values that need attention.
+  also shows the change since the last water change and, from the trend since then, the day the TDS limit is
+  reached at the current pace (orange when that is before the next planned water change). The header line counts the
+  values that need attention.
+- **Fresh water:** on the day of a water change, rising bubbles with "Fresh water!" and the drop of the TDS (for
+  example *TDS 400 ppm → 240 ppm (−40 %)*). Devices with "reduce motion" get the text without the bubbles.
 - **Chart:** the TDS (or another value) over the last week, with your limits as dashed lines and the water change as a
   dashed marker. Hover or tap the chart for the value at a moment.
 - **Maintenance tasks:** per task when it was last done, the interval, when it is due again and a **Done** button.
@@ -142,6 +148,9 @@ The limits above are only an example. Use the values that fit your own fish, shr
 | `graph_entity` | `tds`, else `temperature` | The value in the chart. |
 | `hours_to_show` | `168` | Hours in the chart. |
 | `show_buttons` | `true` | Show the water change and **Done** buttons. |
+| `forecast_entity` | – | Your own sensor with the TDS forecast: the number of days (or hours, by its unit) until the limit, a timestamp sensor or an `input_datetime`. The card then shows that one instead of its own calculation, so the dashboard and your automations say the same. |
+| `forecast` | `true` | Show the TDS limit forecast on the TDS tile. |
+| `celebrate` | `true` | On the day of a water change, show rising bubbles, "Fresh water!" and how much the TDS dropped. |
 | `language` | Home Assistant language | `en`, `nl`, `de` or `fr`. |
 
 ### What "Done" does
@@ -175,6 +184,9 @@ contacts another server and stores nothing.
 - With a date-only helper, the water change is drawn at noon of that day in the chart, and "since water change"
   compares with the lowest TDS since the start of that day.
 - The TDS change since the last water change needs the TDS in the chart (the default) and its history.
+- The limit forecast is a straight line through the values since the lowest value after the last water change. It
+  needs at least 12 hours and 4 readings, and only shows a day within the next 90 days. Feeding, dosing or a top-off
+  can bend the real curve.
 - The card does not create helpers or automations for you. What the water change mode switches is up to your own
   automations.
 
@@ -216,7 +228,8 @@ in your language.
 Een dashboardkaart voor het onderhoud van een aquarium: hoeveel dagen geleden je het water wisselde en wanneer de
 volgende waterwissel is, een waterwisselmodus met start- en stopknop, je waterwaarden (temperatuur, TDS, pH of iets
 anders) met eigen grenzen, een grafiek met de waterwissel erin en terugkerende onderhoudstaken met een knop
-**Gedaan**. De kaart werkt met je eigen helpers, datum-entiteiten, knoppen en sensoren en haalt zelf niets op.
+**Gedaan**. Op de TDS-tegel staat op welke dag de TDS-grens in het huidige tempo bereikt is, en op de dag van een
+waterwissel viert de kaart dat met bubbels en de daling van de TDS. De kaart werkt met je eigen helpers, datum-entiteiten, knoppen en sensoren en haalt zelf niets op.
 
 - **Installeren:** via de Marketplace (zolang de kaart nog niet in de catalogus staat: voeg deze repository toe via
   **Add from link**) of handmatig, zie [Installation](#installation).

@@ -312,3 +312,110 @@ test("no value yet shows its own empty text, an offline sensor stays 'Unavailabl
   const { html: h5 } = render(FULL, set("sensor.tank_ph", "unknown"), "nl");
   assert.match(h5, /Nog niet getest/);
 });
+
+test("limit forecast: a rising value reaches the maximum, no trend gives nothing", () => {
+  const { helpers } = load();
+  const H = 3600e3, from = NOW - 4 * 24 * H;
+  // 10 ppm per day from 200 right after the change; now 240, max 300 -> 6 days
+  const pts = [[from - H, 320], [from + H, 200]];
+  for (let i = 1; i <= 8; i++) pts.push([from + H + i * 12 * H, 200 + i * 5]);
+  const fc = helpers.limitForecast(pts, from - 2 * H, NOW, 240, null, 300);
+  assert.ok(fc);
+  assert.ok(Math.abs((fc.eta - NOW) / (24 * H) - 6) < 0.05);
+  // flat, too few points, too short, or already above the limit: no forecast
+  assert.equal(helpers.limitForecast(pts.map((p) => [p[0], 200]), from, NOW, 200, null, 300), null);
+  assert.equal(helpers.limitForecast(pts.slice(0, 3), from, NOW, 240, null, 300), null);
+  assert.equal(helpers.limitForecast([[NOW - 4 * H, 200], [NOW - 3 * H, 201], [NOW - 2 * H, 202], [NOW - H, 203]], NOW - 5 * H, NOW, 203, null, 300), null);
+  assert.equal(helpers.limitForecast(pts, from, NOW, 310, null, 300), null);
+  // falling towards a minimum
+  const down = pts.slice(1).map((p) => [p[0], 400 - (p[1] - 200)]);
+  const fd = helpers.limitForecast(down, from, NOW, 360, 300, null);
+  assert.equal(fd, null, "the trend starts at the lowest point after the change, so a falling series has no trend");
+  // more than 90 days away: nothing
+  const slow = [[from + H, 200], [from + 20 * H, 200.1], [from + 40 * H, 200.2], [from + 60 * H, 200.3], [from + 80 * H, 200.4]];
+  assert.equal(helpers.limitForecast(slow, from, NOW, 200.4, null, 300), null);
+});
+
+test("fresh drop: highest value before the lowest value after the change", () => {
+  const { helpers } = load();
+  const H = 3600e3, dayStart = NOW - 15 * H;
+  const pts = [[dayStart - 30 * H, 500], [dayStart - 10 * H, 340], [dayStart - 2 * H, 350], [dayStart + 6 * H, 352], [dayStart + 9 * H, 210], [dayStart + 12 * H, 214]];
+  assert.deepEqual({ ...helpers.freshDrop(pts, dayStart, NOW) }, { before: 352, after: 210, pct: 40 });
+  // no data before, or no drop: nothing
+  assert.equal(helpers.freshDrop(pts.slice(4), dayStart, NOW), null);
+  assert.equal(helpers.freshDrop([[dayStart - H, 200], [dayStart + H, 220]], dayStart, NOW), null);
+});
+
+async function renderWithHistory(config, states, rows, language = "en") {
+  const { Card } = load(language);
+  const card = new Card();
+  const h = hass(states, language);
+  h.callWS = async () => ({ [config.tds]: rows });
+  const realNow = Date.now;
+  Date.now = () => NOW;
+  try {
+    card.setConfig(config);
+    card.hass = h;
+    await new Promise((r) => setTimeout(r, 0));
+    return card.shadowRoot.innerHTML;
+  } finally {
+    Date.now = realNow;
+  }
+}
+
+test("the TDS tile tells when the limit is reached, orange when that is before the next water change", async () => {
+  // last change Friday 18 December (date only), every 7 days -> next Friday 25 December
+  const t0 = Date.parse("2026-12-18T10:00:00Z") / 1000;
+  const rows = [{ s: "400", lu: t0 - 3600 }, { s: "250", lu: t0 + 3600 }];
+  for (let i = 1; i <= 8; i++) rows.push({ s: String(250 + i * 10), lu: t0 + 3600 + i * 12 * 3600 });
+  // +20 ppm per day; with 342 now and a max of 360 the limit is reached tomorrow (Wednesday 23 December)
+  const states = STATES.map((s) => (s[0] === "sensor.tank_tds" ? ["sensor.tank_tds", "342", { unit_of_measurement: "ppm" }] : s));
+  const html = await renderWithHistory({ ...FULL, show_graph: true, tds_max: 360 }, states, rows);
+  assert.match(html, /Limit reached around Wednesday, December 23/);
+  assert.match(html, /tile-extra forecast warning/);
+  assert.match(html, /before the next water change/);
+  const nl = await renderWithHistory({ ...FULL, show_graph: true, tds_max: 360, language: "nl" }, states, rows, "nl");
+  assert.match(nl, /Grens bereikt rond woensdag 23 december \(vóór de volgende waterwissel\)/);
+  // a limit far after the next water change: not orange
+  const far = await renderWithHistory({ ...FULL, show_graph: true, tds_max: 600 }, states, rows);
+  assert.match(far, /tile-extra forecast"/);
+  assert.doesNotMatch(far, /before the next water change/);
+});
+
+test("on the day of a water change the card celebrates with the TDS drop", async () => {
+  const today = ["input_datetime.tank_last_water_change", "2026-12-22", { has_date: true, has_time: false }];
+  const states = [today, ...STATES.filter((s) => s[0] !== today[0])];
+  const t0 = Date.parse("2026-12-22T10:00:00Z") / 1000;
+  const rows = [{ s: "380", lu: t0 - 20 * 3600 }, { s: "400", lu: t0 - 3600 }, { s: "240", lu: t0 + 1800 }, { s: "245", lu: t0 + 7200 }];
+  const html = await renderWithHistory({ ...FULL, show_graph: true }, states, rows);
+  assert.match(html, /class="fresh"/);
+  assert.match(html, /Fresh water!/);
+  assert.match(html, /TDS 400 ppm → 240 ppm \(−40 %\)/);
+  // without TDS history a friendly line, and celebrate: false turns it off
+  const plainHtml = render({ ...FULL, tds: undefined, show_graph: false }, states).html;
+  assert.match(plainHtml, /Your fish are swimming in clean water again\./);
+  assert.doesNotMatch(render({ ...FULL, celebrate: false }, states).html, /class="fresh"/);
+  // the day after: no celebration
+  assert.doesNotMatch(render(FULL, STATES).html, /class="fresh"/);
+});
+
+test("forecast from an own sensor: days, hours, a timestamp, too far away or unknown", () => {
+  const { helpers } = load();
+  const D = 86400000;
+  const st = (state, attributes = {}) => ({ state, attributes });
+  assert.equal(helpers.forecastFromEntity(st("14", { unit_of_measurement: "d" }), NOW, TZ).eta, NOW + 14 * D);
+  assert.equal(helpers.forecastFromEntity(st("36", { unit_of_measurement: "h" }), NOW, TZ).eta, NOW + 36 * 3600e3);
+  assert.equal(helpers.forecastFromEntity(st("2026-12-30T08:00:00+00:00", { device_class: "timestamp" }), NOW, TZ).eta, Date.parse("2026-12-30T08:00:00Z"));
+  assert.equal(helpers.forecastFromEntity(st("365", { unit_of_measurement: "d" }), NOW, TZ), null);
+  assert.equal(helpers.forecastFromEntity(st("unknown"), NOW, TZ), null);
+  assert.equal(helpers.forecastFromEntity(st("-2"), NOW, TZ), null);
+  assert.equal(helpers.forecastFromEntity(undefined, NOW, TZ), null);
+});
+
+test("forecast_entity is shown instead of the own calculation, forecast: false hides it", () => {
+  const states = [...STATES, ["sensor.tank_tds_days_to_limit", "2", { unit_of_measurement: "d" }]];
+  const html = render({ ...FULL, forecast_entity: "sensor.tank_tds_days_to_limit" }, states).html;
+  assert.match(html, /Limit reached around Thursday, December 24 \(before the next water change\)/);
+  assert.doesNotMatch(render({ ...FULL, forecast_entity: "sensor.tank_tds_days_to_limit", forecast: false }, states).html, /class="tile-extra forecast/);
+  assert.throws(() => render({ ...FULL, forecast_entity: "not an entity" }, states));
+});

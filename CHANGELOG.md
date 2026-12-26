@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.5.0 (2026-12-27)
+
+### Added
+
+- Limit forecast on the TDS tile: from the trend since the last water change the card tells on which day the TDS limit
+  is reached at the current pace. The line turns orange when that day comes before the next planned water change.
+  `forecast_entity` shows your own forecast sensor instead (days or hours until the limit, a timestamp or an
+  `input_datetime`), so the dashboard and your automations agree; `forecast: false` hides the line.
+- A small celebration on the day of a water change: rising bubbles, "Fresh water!" and how much the TDS dropped
+  (from, to and the percentage). It respects the "reduce motion" setting of the device and can be turned off with
+  `celebrate: false`.
+
 ## 0.4.0 (2026-12-25)
 
 ### Added

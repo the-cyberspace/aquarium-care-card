@@ -12,7 +12,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const ACC_VERSION = "0.4.0";
+  const ACC_VERSION = "0.5.0";
   const TAG = "aquarium-care-card";
   const DATE_DOMAINS = ["input_datetime", "date", "datetime", "sensor", "input_button", "button"];
   const MODE_DOMAINS = ["input_boolean", "switch"];
@@ -64,6 +64,12 @@
       min_only: "min. {min}",
       max_only: "max. {max}",
       since_change: "{delta} since water change",
+      forecast_on: "Limit reached around {date}",
+      forecast_today: "Limit reached today",
+      forecast_before: "before the next water change",
+      fresh_title: "Fresh water!",
+      fresh_drop: "TDS {from} → {to} ({pct})",
+      fresh_plain: "Your fish are swimming in clean water again.",
       unavailable: "Unavailable",
       not_tested: "Not tested yet",
       no_reading: "No reading yet",
@@ -87,6 +93,8 @@
       e_tds: "TDS sensor",
       e_tds_min: "TDS min.",
       e_tds_max: "TDS max.",
+      e_forecast_entity: "Own forecast sensor (days until the TDS limit or a timestamp; empty = calculated by the card)",
+      h_forecast_entity: "Already have a sensor that predicts the TDS limit? Then the card shows that one, so dashboard and automations agree.",
       e_parameters: "Other water values",
       e_param_entity: "Sensor",
       e_param_name: "Name",
@@ -106,6 +114,7 @@
       e_graph_entity: "Chart sensor (empty = TDS, else temperature)",
       e_hours_to_show: "Chart hours",
       e_show_buttons: "Show buttons",
+      e_celebrate: "Celebrate the water change day (bubbles and the TDS drop)",
       e_language: "Language (empty = Home Assistant)",
       h_last_water_change: "With an input_datetime, date or datetime entity the card can also set the date when you press \"Water change done\". A button entity is pressed instead.",
       h_parameters: "For example pH, nitrate or salinity. Values outside min. and max. are marked.",
@@ -159,6 +168,12 @@
       min_only: "min. {min}",
       max_only: "max. {max}",
       since_change: "{delta} sinds waterwissel",
+      forecast_on: "Grens bereikt rond {date}",
+      forecast_today: "Grens vandaag bereikt",
+      forecast_before: "vóór de volgende waterwissel",
+      fresh_title: "Vers water!",
+      fresh_drop: "TDS {from} → {to} ({pct})",
+      fresh_plain: "Je vissen zwemmen weer in schoon water.",
       unavailable: "Niet beschikbaar",
       not_tested: "Nog niet getest",
       no_reading: "Nog geen meting",
@@ -182,6 +197,8 @@
       e_tds: "TDS-sensor",
       e_tds_min: "TDS min.",
       e_tds_max: "TDS max.",
+      e_forecast_entity: "Eigen voorspellingssensor (dagen tot de TDS-grens of een tijdstempel; leeg = de kaart rekent zelf)",
+      h_forecast_entity: "Heb je al een sensor die de TDS-grens voorspelt? Dan toont de kaart die, zodat dashboard en automatiseringen hetzelfde zeggen.",
       e_parameters: "Andere waterwaarden",
       e_param_entity: "Sensor",
       e_param_name: "Naam",
@@ -201,6 +218,7 @@
       e_graph_entity: "Grafieksensor (leeg = TDS, anders temperatuur)",
       e_hours_to_show: "Uren in de grafiek",
       e_show_buttons: "Knoppen tonen",
+      e_celebrate: "De waterwisseldag vieren (bubbels en de TDS-daling)",
       e_language: "Taal (leeg = Home Assistant)",
       h_last_water_change: "Met een input_datetime-, date- of datetime-entiteit zet de kaart ook de datum als je op \"Water gewisseld\" drukt. Een knopentiteit wordt in plaats daarvan ingedrukt.",
       h_parameters: "Bijvoorbeeld pH, nitraat of zoutgehalte. Waarden buiten min. en max. worden gemarkeerd.",
@@ -254,6 +272,12 @@
       min_only: "min. {min}",
       max_only: "max. {max}",
       since_change: "{delta} seit Wasserwechsel",
+      forecast_on: "Grenze voraussichtlich am {date}",
+      forecast_today: "Grenze voraussichtlich heute",
+      forecast_before: "vor dem nächsten Wasserwechsel",
+      fresh_title: "Frisches Wasser!",
+      fresh_drop: "TDS {from} → {to} ({pct})",
+      fresh_plain: "Deine Fische schwimmen wieder in sauberem Wasser.",
       unavailable: "Nicht verfügbar",
       not_tested: "Noch nicht getestet",
       no_reading: "Noch kein Messwert",
@@ -277,6 +301,8 @@
       e_tds: "TDS-Sensor",
       e_tds_min: "TDS min.",
       e_tds_max: "TDS max.",
+      e_forecast_entity: "Eigener Prognosesensor (Tage bis zur TDS-Grenze oder ein Zeitstempel; leer = die Karte rechnet selbst)",
+      h_forecast_entity: "Gibt es schon einen Sensor, der die TDS-Grenze vorhersagt? Dann zeigt die Karte diesen, damit Dashboard und Automationen übereinstimmen.",
       e_parameters: "Weitere Wasserwerte",
       e_param_entity: "Sensor",
       e_param_name: "Name",
@@ -296,6 +322,7 @@
       e_graph_entity: "Diagrammsensor (leer = TDS, sonst Temperatur)",
       e_hours_to_show: "Stunden im Diagramm",
       e_show_buttons: "Tasten anzeigen",
+      e_celebrate: "Den Wasserwechseltag feiern (Blasen und der TDS-Rückgang)",
       e_language: "Sprache (leer = Home Assistant)",
       h_last_water_change: "Mit einer input_datetime-, date- oder datetime-Entität setzt die Karte auch das Datum, wenn du \"Wasser gewechselt\" drückst. Eine Tasten-Entität wird stattdessen gedrückt.",
       h_parameters: "Zum Beispiel pH, Nitrat oder Salzgehalt. Werte außerhalb von min. und max. werden markiert.",
@@ -349,6 +376,12 @@
       min_only: "min. {min}",
       max_only: "max. {max}",
       since_change: "{delta} depuis le changement d'eau",
+      forecast_on: "Limite atteinte vers le {date}",
+      forecast_today: "Limite atteinte aujourd'hui",
+      forecast_before: "avant le prochain changement d'eau",
+      fresh_title: "Eau fraîche !",
+      fresh_drop: "TDS {from} → {to} ({pct})",
+      fresh_plain: "Vos poissons nagent à nouveau dans une eau propre.",
       unavailable: "Indisponible",
       not_tested: "Pas encore testé",
       no_reading: "Pas encore de mesure",
@@ -372,6 +405,8 @@
       e_tds: "Capteur TDS",
       e_tds_min: "TDS min.",
       e_tds_max: "TDS max.",
+      e_forecast_entity: "Capteur de prévision (jours jusqu'à la limite TDS ou horodatage ; vide = calculé par la carte)",
+      h_forecast_entity: "Vous avez déjà un capteur qui prévoit la limite TDS ? La carte affiche alors celui-ci, pour que tableau de bord et automatisations concordent.",
       e_parameters: "Autres paramètres de l'eau",
       e_param_entity: "Capteur",
       e_param_name: "Nom",
@@ -391,6 +426,7 @@
       e_graph_entity: "Capteur du graphique (vide = TDS, sinon température)",
       e_hours_to_show: "Heures dans le graphique",
       e_show_buttons: "Afficher les boutons",
+      e_celebrate: "Fêter le jour du changement d'eau (bulles et baisse du TDS)",
       e_language: "Langue (vide = Home Assistant)",
       h_last_water_change: "Avec une entité input_datetime, date ou datetime, la carte enregistre aussi la date quand vous appuyez sur \"Eau changée\". Une entité bouton est pressée à la place.",
       h_parameters: "Par exemple le pH, les nitrates ou la salinité. Les valeurs hors min. et max. sont signalées.",
@@ -446,6 +482,8 @@
     const st = hass.states[v.trim()];
     return st && isNum(st.state) ? Number(st.state) : null;
   };
+  // whole numbers from 100 up, one decimal below (TDS 399.7 -> 400, pH 6.84 -> 6.8)
+  const roundish = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
   const domainOf = (id) => String(id || "").split(".")[0];
   const BAD = ["unknown", "unavailable", "", "none"];
 
@@ -495,6 +533,59 @@
     const left = date.day - todayNo(tz, now);
     if (!(interval > 0)) return { ago: null, left, frac: left <= 0 ? 1 : 0, level: left < 0 ? "error" : left <= 1 ? "warning" : "" };
     return { ago: Math.max(0, interval - left), left, frac: Math.max(0, Math.min(1, 1 - left / interval)), level: left < 0 ? "error" : left <= 1 ? "warning" : "" };
+  };
+
+  // Least-squares trend of the points after the water change and the moment a limit is reached at that pace.
+  // Starts at the lowest value after the change (the moment right after it), needs at least 12 hours and 4 points.
+  // Returns { eta } (ms) or null when there is no trend towards a limit within 90 days.
+  const limitForecast = (points, from, now, current, lo, hi) => {
+    if (!Array.isArray(points) || !Number.isFinite(from) || !Number.isFinite(current)) return null;
+    const after = points.filter((p) => p[0] >= from && p[0] <= now);
+    if (after.length < 4) return null;
+    let start = 0;
+    for (let i = 1; i < after.length; i++) if (after[i][1] < after[start][1]) start = i;
+    const pts = after.slice(start);
+    if (pts.length < 4 || pts[pts.length - 1][0] - pts[0][0] < 12 * 3600e3) return null;
+    const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
+    let num = 0, den = 0;
+    for (const p of pts) { num += (p[0] - mx) * (p[1] - my); den += (p[0] - mx) ** 2; }
+    if (!(den > 0)) return null;
+    const slope = num / den; // per ms
+    let eta = null;
+    if (slope > 0 && hi != null && current < hi) eta = now + (hi - current) / slope;
+    else if (slope < 0 && lo != null && current > lo) eta = now + (current - lo) / -slope;
+    return eta != null && eta - now <= 90 * DAY ? { eta, slope } : null;
+  };
+
+  // The forecast from your own sensor (one source for card and automations): a timestamp, or a duration until the limit
+  // in days (default), hours or minutes. Returns { eta } or null (unknown, negative or more than 90 days away).
+  const forecastFromEntity = (st, now, tz) => {
+    if (!st || BAD.includes(String(st.state).toLowerCase())) return null;
+    const a = st.attributes || {};
+    let eta = null;
+    if (isNum(st.state)) {
+      const u = String(a.unit_of_measurement || "d").toLowerCase();
+      const unit = u === "h" ? 3600e3 : u === "min" ? 60e3 : u === "s" ? 1e3 : DAY;
+      if (Number(st.state) >= 0) eta = now + Number(st.state) * unit;
+    } else {
+      const d = readDate(st.state, tz); // a timestamp sensor or an input_datetime with the expected day
+      if (d) eta = Math.max(now, d.ms);
+    }
+    return eta != null && eta - now <= 90 * DAY ? { eta } : null;
+  };
+
+  // The drop of a value on the day of a water change: the highest value in the 24 hours before the lowest value after
+  // the start of the change day, against that lowest value. Returns { before, after, pct } or null.
+  const freshDrop = (points, dayStart, now) => {
+    if (!Array.isArray(points) || !Number.isFinite(dayStart)) return null;
+    const after = points.filter((p) => p[0] >= dayStart && p[0] <= now);
+    if (!after.length) return null;
+    const low = after.reduce((a, p) => (p[1] < a[1] ? p : a));
+    const before = points.filter((p) => p[0] >= dayStart - DAY && p[0] < low[0]).map((p) => p[1]);
+    if (!before.length) return null;
+    const high = Math.max(...before);
+    if (!(high > 0) || low[1] >= high) return null;
+    return { before: high, after: low[1], pct: Math.round(((high - low[1]) / high) * 100) };
   };
 
   // The action of a separate "done" entity (a task with done_entity): your own automation records it, or null.
@@ -584,6 +675,7 @@
                 { name: "tds_min", selector: num(0, 100000, "any") },
                 { name: "tds_max", selector: num(0, 100000, "any") },
               ] },
+              { name: "forecast_entity", selector: { entity: { filter: { domain: ["sensor", "input_datetime"] } } } },
               {
                 name: "parameters",
                 selector: {
@@ -636,6 +728,7 @@
                 { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "en", label: "English" }, { value: "nl", label: "Nederlands" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }] } } },
               ] },
               { name: "show_buttons", selector: { boolean: {} } },
+              { name: "celebrate", selector: { boolean: {} } },
             ],
           },
         ],
@@ -654,7 +747,7 @@
       const lang = langOf(this._hass || { language: pageLang() }, config && typeof config === "object" ? config : null);
       const err = (k, v) => new Error(tr(lang, k, v));
       if (!config || typeof config !== "object" || Array.isArray(config)) throw err("err_config");
-      for (const k of ["last_water_change", "water_change_mode", "temperature", "tds", "graph_entity"]) {
+      for (const k of ["last_water_change", "water_change_mode", "temperature", "tds", "graph_entity", "forecast_entity"]) {
         if (config[k] !== undefined && config[k] !== null && config[k] !== "" && (typeof config[k] !== "string" || !config[k].includes("."))) throw err("err_entity");
       }
       for (const k of ["parameters", "tasks"]) {
@@ -664,7 +757,7 @@
         const limit = k !== "water_change_interval" && k !== "hours_to_show";
         if (config[k] !== undefined && config[k] !== null && config[k] !== "" && !isNum(config[k]) && !(limit && isLimitEntity(config[k]))) throw err("err_number", { key: k });
       }
-      this._config = { water_change_interval: 7, hours_to_show: 168, show_graph: true, show_buttons: true, ...config };
+      this._config = { water_change_interval: 7, hours_to_show: 168, show_graph: true, show_buttons: true, celebrate: true, ...config };
       this._history = null;
       this._historyKey = null;
       this._pending = null;
@@ -711,7 +804,7 @@
 
     _entities() {
       const c = this._config;
-      return [c.last_water_change, c.water_change_mode, c.temperature, c.tds, c.graph_entity,
+      return [c.last_water_change, c.water_change_mode, c.temperature, c.tds, c.graph_entity, c.forecast_entity,
         ...(c.parameters || []).map((p) => p && p.entity), ...(c.tasks || []).flatMap((x) => (x ? [x.entity, x.done_entity] : []))].filter((x) => typeof x === "string" && x);
     }
     _limitEntities() {
@@ -851,8 +944,16 @@
               bar = `<div class="bar ${wcDue.level}" role="progressbar" aria-valuemin="0" aria-valuemax="${interval}" aria-valuenow="${Math.min(wcDue.ago, interval)}"><i style="width:${(wcDue.frac * 100).toFixed(1)}%"></i></div>`;
             }
           }
+          // a small celebration on the day of the water change: rising bubbles and how much the TDS dropped
+          let fresh = "";
+          if (wcDue && wcDue.ago === 0 && c.celebrate !== false) {
+            let drop = null;
+            if (c.tds && this._history && this._graphEntity() === c.tds) drop = freshDrop(this._history, date.dateOnly ? date.ms - 12 * 3600e3 : date.ms - 3 * 3600e3, now);
+            const line = drop ? t("fresh_drop", { from: this._limit(c.tds, roundish(drop.before)), to: this._limit(c.tds, roundish(drop.after)), pct: "−" + this._num(drop.pct, 0) + " %" }) : t("fresh_plain");
+            fresh = `<div class="fresh" role="status"><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><ha-icon icon="mdi:fish"></ha-icon><div class="fresh-text"><b>${esc(t("fresh_title"))}</b><span>${esc(line)}</span></div></div>`;
+          }
           if (st) {
-            parts.push(`<div class="wc"><div class="wc-label">${esc(t("last_change"))}</div><button class="big" data-more="${esc(c.last_water_change)}">${big}</button>${bar}${meta ? `<div class="wc-meta">${meta}</div>` : ""}</div>`);
+            parts.push(`<div class="wc"><div class="wc-label">${esc(t("last_change"))}</div><button class="big" data-more="${esc(c.last_water_change)}">${big}</button>${bar}${meta ? `<div class="wc-meta">${meta}</div>` : ""}${fresh}</div>`);
           }
           if (wcDue && wcDue.left != null) sub = wcDue.left < 0 ? t("sub_overdue") : wcDue.left === 0 ? t("sub_due_today") : wcDue.left === 1 ? t("sub_due_in_one") : t("sub_due_in", { n: wcDue.left });
         }
@@ -882,6 +983,22 @@
             if (after.length >= 2) {
               const delta = x - Math.min(...after);
               extra = `<div class="tile-extra">${esc(t("since_change", { delta: (delta >= 0 ? "+" : "−") + this._limit(v.entity, Math.abs(Math.round(delta * 10) / 10)) }))}</div>`;
+            }
+          }
+          // at the current pace, when is the limit reached (and is that before the next water change)?
+          if (v.tds && ok && c.forecast !== false) {
+            let fc = null;
+            if (c.forecast_entity) fc = forecastFromEntity(h.states[c.forecast_entity], now, tz);
+            else if (this._history && this._graphEntity() === v.entity && c.last_water_change) {
+              const d = readDate(h.states[c.last_water_change].state, tz);
+              if (d) fc = limitForecast(this._history, d.dateOnly ? d.ms - 12 * 3600e3 : d.ms, now, x, lo, hi);
+            }
+            if (fc) {
+              const etaDay = readDate(new Date(fc.eta).toISOString(), tz).day, today = todayNo(tz, now);
+              const nextDay = wcDue && wcDue.left != null ? today + wcDue.left : null;
+              const early = nextDay != null && etaDay < nextDay;
+              const text = etaDay <= today ? t("forecast_today") : t("forecast_on", { date: this._date(fc.eta, { weekday: "long", day: "numeric", month: "long" }) });
+              extra += `<div class="tile-extra forecast${early ? " warning" : ""}"><ha-icon icon="mdi:chart-timeline-variant"></ha-icon><span>${esc(text)}${early ? ` (${esc(t("forecast_before"))})` : ""}</span></div>`;
             }
           }
           return `<button class="tile" data-more="${esc(v.entity)}"><div class="tile-label">${v.icon ? `<ha-icon icon="${esc(v.icon)}"></ha-icon>` : ""}<span>${esc(this._name(v.entity, v.name))}</span></div>`
@@ -1135,6 +1252,24 @@
     .tile-label ha-icon { --mdc-icon-size: 16px; color: var(--tc-accent); flex: none; }
     .tile-value { font-size: var(--ha-font-size-l, 16px); font-weight: var(--ha-font-weight-medium, 500); font-variant-numeric: tabular-nums; color: var(--primary-text-color); }
     .tile-range, .tile-extra { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
+    .tile-extra.forecast { flex-wrap: nowrap; align-items: flex-start; gap: var(--ha-space-1, 4px); margin-top: 2px; }
+    .tile-extra.forecast ha-icon { flex: none; --mdc-icon-size: 14px; margin-top: 1px; }
+    .tile-extra.forecast.warning { color: var(--warning-color, #ffa600); font-weight: var(--ha-font-weight-medium, 500); }
+    .fresh { position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--ha-space-2, 8px); margin-top: var(--ha-space-1, 4px); padding: var(--ha-space-2, 8px) var(--ha-space-3, 12px); border-radius: var(--ha-border-radius-lg, 12px); background: color-mix(in srgb, var(--tc-accent) 12%, transparent); }
+    .fresh > ha-icon { color: var(--tc-accent); animation: swim 3.2s ease-in-out infinite; }
+    .fresh-text { display: flex; flex-direction: column; font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); position: relative; }
+    .fresh-text b { font-size: var(--ha-font-size-m, 14px); color: var(--primary-text-color); font-weight: var(--ha-font-weight-medium, 500); }
+    .bubbles { position: absolute; inset: 0; pointer-events: none; }
+    .bubbles i { position: absolute; bottom: -10px; width: 6px; height: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--tc-accent) 60%, transparent); animation: rise 4s ease-in infinite; opacity: 0; }
+    .bubbles i:nth-child(1) { left: 12%; animation-delay: 0s; }
+    .bubbles i:nth-child(2) { left: 30%; width: 4px; height: 4px; animation-delay: 1.1s; }
+    .bubbles i:nth-child(3) { left: 48%; width: 8px; height: 8px; animation-delay: 2.2s; }
+    .bubbles i:nth-child(4) { left: 66%; animation-delay: .6s; }
+    .bubbles i:nth-child(5) { left: 80%; width: 5px; height: 5px; animation-delay: 1.7s; }
+    .bubbles i:nth-child(6) { left: 92%; width: 4px; height: 4px; animation-delay: 2.9s; }
+    @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-70px); opacity: 0; } }
+    @keyframes swim { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px) rotate(-6deg); } }
+    @media (prefers-reduced-motion: reduce) { .bubbles { display: none; } .fresh > ha-icon { animation: none; } }
     .st { display: inline-flex; align-items: center; gap: 4px; }
     .st i { width: 8px; height: 8px; border-radius: 50%; background: var(--divider-color); }
     .st.ok i { background: var(--success-color, #43a047); }
@@ -1168,6 +1303,6 @@
     });
   }
   // for the tests: pure helpers, not used by Home Assistant
-  if (typeof globalThis !== "undefined" && globalThis.__ACC_TEST__) globalThis.__ACC_TEST__.helpers = { readDate, dueOf, dueNext, doneAction, triggerAction, todayNo, I18N };
+  if (typeof globalThis !== "undefined" && globalThis.__ACC_TEST__) globalThis.__ACC_TEST__.helpers = { readDate, dueOf, dueNext, limitForecast, forecastFromEntity, freshDrop, doneAction, triggerAction, todayNo, I18N };
   console.info(`%c AQUARIUM-CARE-CARD %c ${ACC_VERSION} `, "color:#fff;background:#2F6F7F;font-weight:600", "color:#2F6F7F;background:#fff");
 })();
