@@ -12,7 +12,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const ACC_VERSION = "0.5.0";
+  const ACC_VERSION = "0.5.1";
   const TAG = "aquarium-care-card";
   const DATE_DOMAINS = ["input_datetime", "date", "datetime", "sensor", "input_button", "button"];
   const MODE_DOMAINS = ["input_boolean", "switch"];
@@ -976,7 +976,7 @@
           const range = lo != null && hi != null ? t("range", { min: this._limit(v.entity, lo), max: this._limit(v.entity, hi) }) : lo != null ? t("min_only", { min: this._limit(v.entity, lo) }) : hi != null ? t("max_only", { max: this._limit(v.entity, hi) }) : "";
           let extra = "";
           if (v.tds && ok && this._history && this._graphEntity() === v.entity && wcDue && c.last_water_change) {
-            const d = readDate(h.states[c.last_water_change].state, tz);
+            const d = readDate(h.states[c.last_water_change]?.state, tz);
             // lowest value since the start of the water change day = the value right after the change
             const from = d && d.dateOnly ? d.ms - 12 * 3600e3 : d && d.ms;
             const after = this._history.filter((p) => p[0] >= from).map((p) => p[1]);
@@ -990,7 +990,7 @@
             let fc = null;
             if (c.forecast_entity) fc = forecastFromEntity(h.states[c.forecast_entity], now, tz);
             else if (this._history && this._graphEntity() === v.entity && c.last_water_change) {
-              const d = readDate(h.states[c.last_water_change].state, tz);
+              const d = readDate(h.states[c.last_water_change]?.state, tz);
               if (d) fc = limitForecast(this._history, d.dateOnly ? d.ms - 12 * 3600e3 : d.ms, now, x, lo, hi);
             }
             if (fc) {
@@ -1018,9 +1018,10 @@
         }
 
         // tasks
-        const tasks = (c.tasks || []).filter((x) => x && x.entity && h.states[x.entity]);
+        // keep the index into c.tasks: _done() looks the task up there, also when an earlier task is missing
+        const tasks = (c.tasks || []).map((task, index) => ({ task, index })).filter(({ task: x }) => x && x.entity && h.states[x.entity]);
         if (tasks.length) {
-          const rows = tasks.map((task, i) => {
+          const rows = tasks.map(({ task, index: i }) => {
             const st = h.states[task.entity], date = readDate(st.state, tz), interval = Number(task.interval);
             const next = task.next_due === true;
             const due = next ? dueNext(date, interval, tz, now) : dueOf(date, interval, tz, now);

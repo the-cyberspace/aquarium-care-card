@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.5.1 (unreleased)
+
+### Fixed
+
+- **Done** on a task recorded an earlier task as soon as a task before it pointed at an entity that does not exist
+  (for example a renamed helper). The buttons now keep the task's own position in `tasks`.
+- With `tds`, the chart and a `last_water_change` entity that does not exist, the card stopped rendering once the
+  history had loaded (the spinner stayed). The missing entity is now skipped.
+
 ## 0.5.0 (2026-12-27)
 
 ### Added

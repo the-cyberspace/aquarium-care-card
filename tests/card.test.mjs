@@ -419,3 +419,30 @@ test("forecast_entity is shown instead of the own calculation, forecast: false h
   assert.doesNotMatch(render({ ...FULL, forecast_entity: "sensor.tank_tds_days_to_limit", forecast: false }, states).html, /class="tile-extra forecast/);
   assert.throws(() => render({ ...FULL, forecast_entity: "not an entity" }, states));
 });
+
+test("Done keeps pointing at the right task when an earlier task entity is missing (hacs/default#17641 review)", async () => {
+  const cfg = { show_graph: false, tasks: [
+    { name: "A", entity: "input_datetime.tank_gone", interval: 7 },
+    { name: "B", entity: "input_datetime.tank_b", interval: 7 },
+    { name: "C", entity: "input_datetime.tank_c", interval: 7 }] };
+  const states = [["input_datetime.tank_b", "2026-12-20", { has_date: true, has_time: false }],
+    ["input_datetime.tank_c", "2026-12-19", { has_date: true, has_time: false }]];
+  const { html, card, h } = render(cfg, states);
+  assert.deepEqual(html.match(/data-done="task:\d"/g), ['data-done="task:1"', 'data-done="task:2"']);
+  card._done("task:2");
+  assert.match(card.shadowRoot.innerHTML, /data-done="task:2"[^>]*>Tap again to confirm/);
+  card._done("task:2");
+  await new Promise((r) => setTimeout(r, 0));
+  clearTimeout(card._pendingTimer);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0][2].entity_id, "input_datetime.tank_c");
+});
+
+test("a missing last_water_change entity does not stop the card once the TDS history has loaded (hacs/default#17641 review)", async () => {
+  const t0 = Date.parse("2026-12-18T10:00:00Z") / 1000;
+  const rows = [{ s: "300", lu: t0 }, { s: "320", lu: t0 + 86400 }, { s: "342", lu: t0 + 2 * 86400 }];
+  const html = await renderWithHistory({ ...FULL, last_water_change: "input_datetime.tank_gone", show_graph: true }, STATES, rows);
+  assert.match(html, /Entity not found: input_datetime\.tank_gone/);
+  assert.match(html, /<svg/);
+  assert.doesNotMatch(html, /<ha-spinner/);
+});
