@@ -5,7 +5,7 @@
   <img src="docs/images/icon-light.png" alt="Aquarium care card icon: an open tank with a wave and a fish" width="96">
 </picture>
 
-[![Marketplace: custom repository](https://img.shields.io/badge/Marketplace-custom%20repository-41BDF5)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=aquarium-care-card&category=plugin)
+[![Marketplace: available](https://img.shields.io/badge/Marketplace-available-41BDF5)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=aquarium-care-card&category=plugin)
 [![Latest release](https://img.shields.io/github/v/release/the-cyberspace/aquarium-care-card?label=release)](https://github.com/the-cyberspace/aquarium-care-card/releases/latest)
 [![Minimum Home Assistant version (from hacs.json)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthe-cyberspace%2Faquarium-care-card%2Fmain%2Fhacs.json&query=%24.homeassistant&label=Home%20Assistant&prefix=%E2%89%A5%20&color=41BDF5&logo=homeassistant&logoColor=white)](https://github.com/the-cyberspace/aquarium-care-card/blob/main/hacs.json)
 [![Validate workflow status](https://img.shields.io/github/actions/workflow/status/the-cyberspace/aquarium-care-card/validate.yml?branch=main&label=validate)](https://github.com/the-cyberspace/aquarium-care-card/actions/workflows/validate.yml)
@@ -44,10 +44,8 @@ anything else) with your own limits, a chart with the water change marked, and r
 ### Home Assistant Marketplace
 
 1. Open **Settings → Marketplace**, search for **Aquarium care card** and install it.
-   Until it is listed in the Marketplace catalog, add it from its link: select **Add from link** (top
-   right), paste `https://github.com/the-cyberspace/aquarium-care-card` and select **Add**. The type is detected
-   automatically. Adding from a link asks you to connect a GitHub account to the Marketplace first (you enter a
-   one-time code on GitHub). The Marketplace adds the dashboard resource for you.
+   The first time you open the Marketplace, it asks you to confirm that you understand the risks of community content.
+   The Marketplace adds the dashboard resource for you.
 2. Reload the browser.
 
 ### Manual
@@ -231,8 +229,7 @@ anders) met eigen grenzen, een grafiek met de waterwissel erin en terugkerende o
 **Gedaan**. Op de TDS-tegel staat op welke dag de TDS-grens in het huidige tempo bereikt is, en op de dag van een
 waterwissel viert de kaart dat met bubbels en de daling van de TDS. De kaart werkt met je eigen helpers, datum-entiteiten, knoppen en sensoren en haalt zelf niets op.
 
-- **Installeren:** via de Marketplace (zolang de kaart nog niet in de catalogus staat: voeg deze repository toe via
-  **Add from link**) of handmatig, zie [Installation](#installation).
+- **Installeren:** via de Marketplace (zoek op **Aquarium care card**) of handmatig, zie [Installation](#installation).
 - **Talen:** de kaart en de visuele editor zijn er in het Nederlands, Engels, Duits en Frans en volgen de taal van Home
   Assistant; met `language` kies je zelf een taal.
 - **Vertaling bijdragen of verbeteren:** alle teksten staan in het `I18N`-object bovenin
